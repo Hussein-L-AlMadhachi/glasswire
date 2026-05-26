@@ -2,7 +2,7 @@
 
 **Enders** (Back**enders** + Front**enders**) **Sync**
 
-A zero-boilerplate RPC (Remote Procedure Call) Fullstack library for Express.js that makes calling server functions from the client feel like calling local functions.
+A zero-boilerplate RPC (Remote Procedure Call) Fullstack library with separate framework adapters that makes calling server functions from the client feel like calling local functions.
 
 ## Features
 
@@ -19,6 +19,7 @@ A zero-boilerplate RPC (Remote Procedure Call) Fullstack library for Express.js 
   - [Features](#features)
   - [Table of Content](#table-of-content)
   - [Installation](#installation)
+  - [Adapter Packages](#adapter-packages)
   - [Quick Start](#quick-start)
     - [Server Setup](#server-setup)
     - [Client Setup](#client-setup)
@@ -54,10 +55,10 @@ A zero-boilerplate RPC (Remote Procedure Call) Fullstack library for Express.js 
 
 [Go Back](#table-of-content)
 
-on the server:
+on the server, install the core package and the adapter for your framework:
 
 ```bash
-npm install enders-sync
+npm install enders-sync enders-sync-express
 ```
 
 on the client:
@@ -65,6 +66,16 @@ on the client:
 ```bash
 npm install enders-sync-client
 ```
+
+## Adapter Packages
+
+[Go Back](#table-of-content)
+
+Adapters are published as separate packages so the core `enders-sync` package does not install framework-specific dependencies.
+
+- `enders-sync-express`: Express adapter, exports `ExpressAdapter`
+- `enders-sync-fastify`: Fastify adapter, exports `FastifyAdapter`
+- `enders-sync-http`: Node HTTP adapter, exports `NodeHttpAdapter`
 
 ## Quick Start
 
@@ -76,7 +87,8 @@ npm install enders-sync-client
 
 ```javascript
 import express from 'express';
-import { createRPC, ExpressAdapter } from 'enders-sync';
+import { createRPC } from 'enders-sync';
+import { ExpressAdapter } from 'enders-sync-express';
 
 const app = express();
 
@@ -180,7 +192,8 @@ The validator function receives the full Express `Request` object, allowing you 
 ```javascript
 import express from 'express';
 import jwt from 'jsonwebtoken';
-import { createRPC, ExpressAdapter } from 'enders-sync';
+import { createRPC } from 'enders-sync';
+import { ExpressAdapter } from 'enders-sync-express';
 
 const app = express();
 
@@ -253,7 +266,8 @@ let's taking adding a rate limiter as an example
 import rateLimit from 'express-rate-limit'; // import rate limiting library here here
 
 import express from 'express';
-import { createRPC, ExpressAdapter } from 'enders-sync';
+import { createRPC } from 'enders-sync';
+import { ExpressAdapter } from 'enders-sync-express';
 
 
 // setting up rate limiter
@@ -324,6 +338,15 @@ adminAPI.load('getAdminProfile');
 
 [Go Back](#table-of-content)
 
+Adapters are published separately from the core `enders-sync` package. Import `createRPC`, shared types, and errors from `enders-sync`, then import the framework adapter from its own package:
+
+```javascript
+import { createRPC } from 'enders-sync';
+import { ExpressAdapter } from 'enders-sync-express';
+import { FastifyAdapter } from 'enders-sync-fastify';
+import { NodeHttpAdapter } from 'enders-sync-http';
+```
+
 #### `createRPC(adapter, path, setupOptions?)`
 
 [Go Back](#table-of-content)
@@ -332,7 +355,7 @@ Creates an RPC endpoint on your application.
 
 **Parameters:**
 
-- `adapter` (FrameworkAdapter): Adapter for your framework (e.g., `new ExpressAdapter(app)`, `new FastifyAdapter(app)`, or `new NodeHttpAdapter()`).
+- `adapter` (FrameworkAdapter): Adapter for your framework (e.g., `new ExpressAdapter(app)` from `enders-sync-express`, `new FastifyAdapter(app)` from `enders-sync-fastify`, or `new NodeHttpAdapter()` from `enders-sync-http`).
 - `path` (string): Base path for the RPC endpoint (e.g., `/api/public`)
 - `setupOptions` (RPCAdapterSetupOptions, optional): Configuration for the adapter, such as `maxBodySize` and `maxFileSize`.
 
@@ -588,7 +611,8 @@ const user: User = await public_api.getUser(123);
 
 ```javascript
 import express from 'express';
-import { createRPC, ExpressAdapter } from 'enders-sync';
+import { createRPC } from 'enders-sync';
+import { ExpressAdapter } from 'enders-sync-express';
 
 const app = express();
 
