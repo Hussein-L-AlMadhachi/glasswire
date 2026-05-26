@@ -1,9 +1,9 @@
 {
     "name": "enders-sync",
-    "version": "0.2.6",
+    "version": "0.3.1",
     "description": "A Fullstack RPC library connecting your backend to your frontend seemlessly over a REST API ",
     "license": "MIT",
-    "author": "Hussein Layth Al-Madhachi",
+    "author": "Hussein Al-Madhaji <me@hussein-almadhaji.dev>",
     "repository": {
         "type": "git",
         "url": "git+https://github.com/Hussein-L-AlMadhachi/Enders-Sync.git"
@@ -33,16 +33,25 @@
         "enders-sync"
     ],
     "scripts": {
+        "build": "tsc",
+        "prepublishOnly": "npm run build",
         "test": "echo \"Error: no test specified\" && exit 1"
     },
     "dependencies": {
+        "@types/multer": "^2.1.0",
+        "busboy": "^1.6.0",
         "cookie": "^1.1.1",
-        "express": "^5.1.0"
+        "express": "^5.1.0",
+        "multer": "^2.1.1"
     },
     "devDependencies": {
+        "@fastify/cookie": "^11.0.2",
+        "@fastify/multipart": "^10.0.0",
+        "@types/busboy": "^1.5.4",
         "@types/cookie": "^0.6.0",
         "@types/express": "^5.0.5",
         "@types/node": "^24.10.0",
+        "fastify": "^5.8.5",
         "typescript": "^5.9.3"
     }
 }
