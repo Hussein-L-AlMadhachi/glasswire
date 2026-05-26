@@ -6,12 +6,12 @@ A zero-boilerplate RPC (Remote Procedure Call) Fullstack library for Express.js 
 
 ## Features
 
-- 🏆 **Fullstack**: both server-side and client-side libraries
-- 🚀 **Zero Boilerplate**: Call server functions directly without writing fetch code
-- 🔒 **Built-in Authentication**: Cookie-based auth with customizable validators
-- 🎯 **Type-Safe**: Full TypeScript support
-- 🪶 **Lightweight**: Minimal dependencies
-- 🔄 **Promise-Based**: Works seamlessly with async/await
+- **Fullstack**: both server-side and client-side libraries
+- **Zero Boilerplate**: Call server functions directly without writing fetch code
+- **Built-in Authentication**: Cookie-based auth with customizable validators
+- **Type-Safe**: Full TypeScript support
+- **Lightweight**: Minimal dependencies
+-  **Promise-Based**: Works seamlessly with async/await
 
 ## Table of Content
 
@@ -31,8 +31,8 @@ A zero-boilerplate RPC (Remote Procedure Call) Fullstack library for Express.js 
     - [Multiple RPC Endpoints](#multiple-rpc-endpoints)
   - [API Reference](#api-reference)
     - [Server API](#server-api)
-      - [`createRPC(app, path, validator)`](#createrpcapp-path-validator)
-      - [`RPC.add(functionHandler, optionalName?)`](#rpcaddfunctionhandler-optionalname)
+      - [`createRPC(adapter, path, setupOptions?)`](#createrpcadapter-path-setupoptions)
+      - [`RPC.add(functionHandler, validator, optionalName?, options?)`](#rpcaddfunctionhandler-validator-optionalname-options)
       - [`RPC.dump()`](#rpcdump)
     - [Client API](#client-api)
       - [`new RPC(url)`](#new-rpc-url)
@@ -76,25 +76,26 @@ npm install enders-sync-client
 
 ```javascript
 import express from 'express';
-import { createRPC } from 'enders-sync';
+import { createRPC, ExpressAdapter } from 'enders-sync';
 
 const app = express();
-app.use(express.json());
 
 // Create a public RPC endpoint (no authentication required)
-const publicRPC = createRPC(app, '/api/public', (req) => ({
+const publicRPC = createRPC(new ExpressAdapter(app), '/api/public');
+
+const publicValidator = (req) => ({
   success: true,
   metadata: { auth: { role: 'public' } }
-}));
+});
 
 // Register your functions
 publicRPC.add(function getUser(metadata, userId) {
   return { id: userId, name: 'John Doe', email: 'john@example.com' };
-});
+}, publicValidator);
 
 publicRPC.add(function calculateSum(metadata, a, b) {
   return a + b;
-});
+}, publicValidator);
 
 app.listen(3000, () => {
   console.log('Server running on http://localhost:3000');
@@ -179,10 +180,9 @@ The validator function receives the full Express `Request` object, allowing you 
 ```javascript
 import express from 'express';
 import jwt from 'jsonwebtoken';
-import { createRPC } from 'enders-sync';
+import { createRPC, ExpressAdapter } from 'enders-sync';
 
 const app = express();
-app.use(express.json());
 
 // Create a validator for your Auth and access control
 function authUser(req) {
@@ -211,9 +211,8 @@ function authUser(req) {
 }
 
 const authenticatedRPC = createRPC(
-  app, 
-  '/api/user',
-  authUser
+  new ExpressAdapter(app), 
+  '/api/user'
 );
 
 // Access auth metadata in your functions
@@ -221,7 +220,7 @@ authenticatedRPC.add(function getMyProfile(metadata) {
   const userId = metadata.auth.userId;
   // Fetch user profile using authenticated userId
   return { id: userId, name: 'Current User' };
-});
+}, authUser);
 ```
 
 ## Accessing Request and Response
@@ -243,7 +242,7 @@ publicRPC.add(function specialFunction(metadata, data) {
   metadata.res.setHeader('X-Custom-Header', 'value');
   
   return { processed: data };
-});
+}, publicValidator);
 ```
 
 ## Using Express Middleware
@@ -254,7 +253,7 @@ let's taking adding a rate limiter as an example
 import rateLimit from 'express-rate-limit'; // import rate limiting library here here
 
 import express from 'express';
-import { createRPC } from 'enders-sync';
+import { createRPC, ExpressAdapter } from 'enders-sync';
 
 
 // setting up rate limiter
@@ -265,16 +264,17 @@ const limiter = rateLimit({
 });
 
 const app = express();
-app.use(express.json());
 
 // using middleware for the whole RPC path
 app.use('/api/public', limiter);
 
 // Create a public RPC endpoint (no authentication required)
-const publicRPC = createRPC(app, '/api/public', (req) => ({
+const publicRPC = createRPC(new ExpressAdapter(app), '/api/public');
+
+const publicValidator = (req) => ({
   success: true,
   metadata: { auth: { role: 'public' } }
-}));
+});
 
 ```
 
@@ -295,16 +295,9 @@ const publicRPC = createRPC(app, '/api/public', (req) => ({
 
 ```javascript
 // Public API (no auth)
-const publicRPC = createRPC(app, '/api/public', (req) => ({
-  success: true,
-  metadata: { auth: {} }
-}));
-
-// User API (requires authentication)
-const userRPC = createRPC(app, '/api/user', validateUserToken);
-
-// Admin API (requires admin role)
-const adminRPC = createRPC(app, '/api/admin', validateAdminToken);
+const publicRPC = createRPC(new ExpressAdapter(app), '/api/public');
+const userRPC = createRPC(new ExpressAdapter(app), '/api/user');
+const adminRPC = createRPC(new ExpressAdapter(app), '/api/admin');
 ```
 
 **Client:**
@@ -331,21 +324,21 @@ adminAPI.load('getAdminProfile');
 
 [Go Back](#table-of-content)
 
-#### `createRPC(app, path, validator)`
+#### `createRPC(adapter, path, setupOptions?)`
 
 [Go Back](#table-of-content)
 
-Creates an RPC endpoint on your Express app.
+Creates an RPC endpoint on your application.
 
 **Parameters:**
 
-- `app` (Express): Your Express application instance
+- `adapter` (FrameworkAdapter): Adapter for your framework (e.g., `new ExpressAdapter(app)`, `new FastifyAdapter(app)`, or `new NodeHttpAdapter()`).
 - `path` (string): Base path for the RPC endpoint (e.g., `/api/public`)
-- `validator` (Validator): Authentication validator function
+- `setupOptions` (RPCAdapterSetupOptions, optional): Configuration for the adapter, such as `maxBodySize` and `maxFileSize`.
 
 **Returns:** `RPC` instance
 
-**Validator Function:**
+**Validator Function (passed to methods):**
 
 ```typescript
 type Validator = (req: Request) => {
@@ -356,9 +349,9 @@ type Validator = (req: Request) => {
 }
 ```
 
-The validator receives the full Express `Request` object with cookies already parsed. Return `success: true` with optional metadata to allow the request, or `success: false` to reject it.
+The validator receives the full `Request` object with cookies already parsed. Return `success: true` with optional metadata to allow the request, or `success: false` to reject it.
 
-#### `RPC.add(functionHandler, optionalName?)`
+#### `RPC.add(functionHandler, validator, optionalName?, options?)`
 
 [Go Back](#table-of-content)
 
@@ -367,7 +360,9 @@ Registers a function to be callable via RPC.
 **Parameters:**
 
 - `functionHandler` (Function): The function to register
+- `validator` (Validator): Authentication validator function for this specific method
 - `optionalName` (string, optional): Custom name for the function (defaults to function.name)
+- `options` (RPCRegistrationOptions, optional): Additional options for the method, including `limits` (`bodySize`, `fileSize`).
 
 **Requirements:**
 
@@ -380,13 +375,15 @@ Registers a function to be callable via RPC.
 rpc.add(function myFunction(metadata, param1, param2) {
   // Your logic here
   return result;
-});
+}, myValidator);
 
 // Using custom name
 const handler = function(metadata, param1) {
   return result;
 };
-rpc.add(handler, 'customName');
+rpc.add(handler, myValidator, 'customName', {
+  limits: { bodySize: '5mb' }
+});
 ```
 
 #### `RPC.dump()`
@@ -453,26 +450,38 @@ When you create an RPC endpoint at `/api/public`, one route is automatically cre
 
 [Go Back](#table-of-content)
 
+Enders-Sync supports structured error handling through the `RPCError` class and the `RPC.handleError` registry. You can define central error handlers based on labels, and throw `RPCError` inside your functions.
+
 ```javascript
+import { RPCError } from 'enders-sync';
+
+// 1. Define an error handler for a specific label
+publicRPC.handleError('MISSING_DATA', (params) => {
+  return `Data is required for operation on ${params.resource}`;
+});
+
 publicRPC.add(function riskyOperation(metadata, data) {
   if (!data) {
-    throw new Error('Data is required');
+    // 2. Throw an RPCError (status_code, label, params)
+    throw new RPCError(400, 'MISSING_DATA', { resource: 'user' });
   }
   // Process data
   return result;
-});
+}, publicValidator);
 ```
 
 ### Client-Side Error Handling
 
 [Go Back](#table-of-content)
 
+When a server throws an `RPCError` or returns a non-200 status code, the client library automatically throws an Error containing the structured backend message.
+
 ```javascript
 try {
   const result = await api.riskyOperation(null);
 } catch (error) {
-  console.error('RPC Error:', error.message);
-  // Handle error appropriately
+  // Output: RPC function error from backend: riskyOperation() Data is required for operation on user
+  console.error(error.message);
 }
 
 // Or with promises
@@ -530,7 +539,7 @@ const myValidator = (req: Request): ValidatorReturn => {
 };
 
 // Register the function
-publicRPC.add(getUser);
+publicRPC.add(getUser, myValidator);
 ```
 
 ### Client-Side Types
@@ -579,15 +588,15 @@ const user: User = await public_api.getUser(123);
 
 ```javascript
 import express from 'express';
-import { createRPC } from 'enders-sync';
+import { createRPC, ExpressAdapter } from 'enders-sync';
 
 const app = express();
-app.use(express.json());
 
-const publicRPC = createRPC(app, '/api/public', (req) => ({
+const publicValidator = (req) => ({
   success: true,
   metadata: { auth: {} }
-}));
+});
+const publicRPC = createRPC(new ExpressAdapter(app), '/api/public');
 
 // Database mock
 const users = [
@@ -597,13 +606,13 @@ const users = [
 
 publicRPC.add(function getUsers(metadata) {
   return users;
-});
+}, publicValidator);
 
 publicRPC.add(function getUserById(metadata, id) {
   const user = users.find(u => u.id === id);
   if (!user) throw new Error('User not found');
   return user;
-});
+}, publicValidator);
 
 publicRPC.add(async function searchUsers(metadata, query) {
   // Simulate async database query
@@ -611,7 +620,7 @@ publicRPC.add(async function searchUsers(metadata, query) {
   return users.filter(u => 
     u.name.toLowerCase().includes(query.toLowerCase())
   );
-});
+}, publicValidator);
 
 // Example with request/response access
 publicRPC.add(function getClientInfo(metadata) {
@@ -619,7 +628,7 @@ publicRPC.add(function getClientInfo(metadata) {
     ip: metadata.req.ip,
     userAgent: metadata.req.headers['user-agent']
   };
-});
+}, publicValidator);
 
 app.listen(3000, () => {
   console.log('Server running on http://localhost:3000');
