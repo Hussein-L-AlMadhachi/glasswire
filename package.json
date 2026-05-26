@@ -1,6 +1,6 @@
 {
     "name": "enders-sync",
-    "version": "0.3.1",
+    "version": "0.3.2",
     "description": "A Fullstack RPC library connecting your backend to your frontend seemlessly over a REST API ",
     "license": "MIT",
     "author": "Hussein Al-Madhaji <me@hussein-almadhaji.dev>",
